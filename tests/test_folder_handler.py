@@ -61,3 +61,30 @@ class FolderInputTest(unittest.TestCase):
                 self.assertEqual([d.original_filename for d in applicant.primary_docs], primary)
                 self.assertEqual([d.original_filename for d in applicant.comparison_docs], comparison)
                 self.assertEqual(people["co-applicant"].primary_docs[0].original_filename, "record.pdf")
+
+    def test_excel_owner_files_are_skipped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in (
+                "applicant/primary/case.xlsx",
+                "applicant/primary/~$case.xlsx",
+                "applicant/primary/~draft.jpg",
+                "applicant/compare_with/book.XLSM",
+                "applicant/compare_with/~$book.XLSM",
+                "applicant/compare_with/~$extra.XLSX",
+            ):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+
+            people = {a.role: a for a in FolderInputHandler(tmp).get_applicants()}
+            self.assertEqual(set(people), {"applicant"})
+            applicant = people["applicant"]
+            self.assertEqual(
+                {d.original_filename for d in applicant.primary_docs},
+                {"case.xlsx", "~draft.jpg"},
+            )
+            self.assertEqual(
+                {d.original_filename for d in applicant.comparison_docs},
+                {"book.XLSM"},
+            )

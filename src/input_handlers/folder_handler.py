@@ -3,6 +3,15 @@ from typing import Generator
 from src.input_handlers.base_handler import BaseInputHandler
 from src.core.data_structures import Applicant, Document
 
+
+def _is_ignored_document_entry(filename: str) -> bool:
+    """Skip hidden entries and temporary Excel owner lock files."""
+    if filename.startswith('.'):
+        return True
+    lower = filename.lower()
+    return filename.startswith('~$') and lower.endswith(('.xlsx', '.xlsm'))
+
+
 class FolderInputHandler(BaseInputHandler):
     def __init__(self, root_dir: str):
         self.root_dir = root_dir
@@ -37,7 +46,7 @@ class FolderInputHandler(BaseInputHandler):
             # Process Primary Docs
             if os.path.isdir(primary_dir):
                 for fname in os.listdir(primary_dir):
-                    if fname.startswith('.'):
+                    if _is_ignored_document_entry(fname):
                         continue
                     fpath = os.path.join(primary_dir, fname)
                     if os.path.isfile(fpath):
@@ -50,7 +59,7 @@ class FolderInputHandler(BaseInputHandler):
             # Process Comparison Docs
             if os.path.isdir(compare_dir):
                 for fname in os.listdir(compare_dir):
-                    if fname.startswith('.'):
+                    if _is_ignored_document_entry(fname):
                         continue
                     fpath = os.path.join(compare_dir, fname)
                     if os.path.isfile(fpath):
